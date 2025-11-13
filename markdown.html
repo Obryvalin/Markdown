@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Markdown Конвертер</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: #f9f9f9;
+        color: #333;
+        display: flex;
+        justify-content: center;
+        min-height: 100vh;
+      }
+      .container {
+        width: 100%;
+        max-width: 1200px;
+        display: flex;
+        gap: 24px;
+        height: calc(100vh - 40px);
+        margin: 0 auto;
+      }
+
+      textarea,
+      .output {
+        flex: 1;
+        min-width: 300px; /* Минимум 300px на панель */
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        font-size: 15px;
+        line-height: 1.6;
+        overflow-y: auto;
+      }
+
+      textarea {
+        font-family: "Courier New", monospace;
+        resize: vertical; /* Позволим пользователю подрегулировать высоту */
+      }
+
+      .output {
+        background-color: white;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+        border: 1px solid #eee;
+      }
+
+      /* Адаптив: на мобильных — вертикально, но с учётом min-width */
+      @media (max-width: 768px) {
+        .container {
+          flex-direction: column;
+        }
+        textarea,
+        .output {
+          min-width: auto;
+          height: 300px;
+        }
+      }
+      .output-container {
+        position: relative;
+        flex: 1;
+        min-width: 300px;
+      }
+
+      #copy-btn {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 10;
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-size: 14px;
+        cursor: pointer;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+        opacity: 0.9;
+      }
+
+      #copy-btn:hover {
+        background: #f1f1f1;
+        opacity: 1;
+      }
+
+      #copy-btn.copied {
+        background: #4caf50;
+        color: white;
+        border-color: #4caf50;
+        transform: scale(0.95);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrapper">
+      <h1>📝 Markdown → HTML</h1>
+      <div class="container">
+        <textarea
+          id="markdown-input"
+          placeholder="Введите Markdown здесь..."
+        ></textarea>
+
+        <div class="output-container">
+          <button id="copy-btn" title="Скопировать HTML">📋</button>
+          <div class="output" id="output"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const input = document.getElementById("markdown-input");
+      const output = document.getElementById("output");
+
+      // Ускорим рендер (debounce)
+      let timeout;
+      input.addEventListener("input", () => {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => {
+          output.innerHTML = marked.parse(input.value || " ");
+        }, 150);
+      });
+
+      // Первичный рендер
+      output.innerHTML = marked.parse(input.value);
+
+      const copyBtn = document.getElementById("copy-btn");
+
+      copyBtn.addEventListener("click", () => {
+        // Создаём временный range с содержимым .output
+        const range = document.createRange();
+        range.selectNodeContents(output);
+
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+
+        try {
+          // Используем современный способ с поддержкой форматирования
+          const successful = document.execCommand("copy");
+          if (successful) {
+            copyBtn.textContent = "✅";
+            copyBtn.classList.add("copied");
+            setTimeout(() => {
+              copyBtn.textContent = "📋";
+              copyBtn.classList.remove("copied");
+            }, 1500);
+          } else {
+            throw new Error("Copy failed");
+          }
+        } catch (err) {
+          console.error("Ошибка копирования:", err);
+          alert("Не удалось скопировать. Попробуй выделить вручную (Ctrl+C).");
+        }
+
+        // Убираем выделение после копирования
+        selection.removeAllRanges();
+      });
+    </script>
+  </body>
+</html>
